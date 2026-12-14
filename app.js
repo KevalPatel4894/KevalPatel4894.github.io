@@ -10,6 +10,8 @@
   const searchInput = document.getElementById("searchInput");
 
   const modal = document.getElementById("projectModal");
+  const modalPanel = modal.querySelector(".modal-panel");
+  const modalStage = modal.querySelector(".modal-stage");
   const modalImage = document.getElementById("modalImage");
   const modalCounter = document.getElementById("modalCounter");
   const modalThumbs = document.getElementById("modalThumbs");
@@ -17,6 +19,12 @@
   const modalCloseBtn = document.getElementById("modalCloseBtn");
   const modalPrevBtn = document.getElementById("modalPrevBtn");
   const modalNextBtn = document.getElementById("modalNextBtn");
+
+  const navbar = document.querySelector(".navbar");
+  const navToggleBtn = document.getElementById("navToggleBtn");
+  const mobileNavMenu = document.getElementById("mobileNavMenu");
+  const mobilePrintPortfolioBtn = document.getElementById("mobilePrintPortfolioBtn");
+  const mobilePrintResumeBtn = document.getElementById("mobilePrintResumeBtn");
 
   let activeScope = "all";
   let activeFilter = "all";
@@ -277,7 +285,11 @@
     modalImage.alt = `${modalProject.name} screenshot ${modalScreenIdx + 1}`;
     modalCounter.textContent = `Screenshot ${modalScreenIdx + 1} of ${total}`;
     modalThumbs.querySelectorAll(".modal-thumb-btn").forEach((btn, idx) => {
-      btn.classList.toggle("active", idx === modalScreenIdx);
+      const isActive = idx === modalScreenIdx;
+      btn.classList.toggle("active", isActive);
+      if (isActive && typeof btn.scrollIntoView === "function") {
+        btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
     });
   }
 
@@ -300,11 +312,11 @@
     updateModalImage();
 
     modalBody.innerHTML = `
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
+      <div class="modal-header-row">
         <div class="app-icon-wrap">
           <img class="app-icon" src="${project.icon}" alt="${escapeHtml(project.name)} icon" />
         </div>
-        <div style="flex:1;">
+        <div class="modal-header-info">
           <div class="project-title-row">
             <h3 id="modalTitle">${escapeHtml(project.name)}</h3>
             <span class="project-platform">${escapeHtml(project.platformBadge)}</span>
@@ -319,17 +331,23 @@
       <ul class="project-bullets" style="margin-bottom:18px;">
         ${project.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
       </ul>
-      <div class="project-footer" style="padding-top:14px;">
+      <div class="project-footer modal-footer">
         ${renderStoreLinks(project.links)}
       </div>
     `;
     modal.classList.add("open");
-    document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("modal-open");
+    document.body.classList.add("modal-open");
+    if (modalPanel) modalPanel.scrollTop = 0;
+    if (modalCloseBtn && typeof modalCloseBtn.focus === "function") {
+      modalCloseBtn.focus({ preventScroll: true });
+    }
   }
 
   function closeModal() {
     modal.classList.remove("open");
-    document.body.style.overflow = "";
+    document.documentElement.classList.remove("modal-open");
+    document.body.classList.remove("modal-open");
     modalProject = null;
   }
 
@@ -394,7 +412,75 @@
   modal.addEventListener("click", (e) => {
     if (e.target === modal) closeModal();
   });
+
+  // Touch swipe navigation on modal stage
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchIgnored = false;
+  if (modalStage) {
+    modalStage.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1 || e.target.closest(".modal-thumbs")) {
+          touchIgnored = true;
+          return;
+        }
+        touchIgnored = false;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    modalStage.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchIgnored || !modal.classList.contains("open") || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          modalScreenIdx += dx < 0 ? 1 : -1;
+          updateModalImage();
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  function setMobileMenuOpen(isOpen) {
+    if (!navToggleBtn || !mobileNavMenu) return;
+    navToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    navToggleBtn.classList.toggle("is-open", isOpen);
+    mobileNavMenu.hidden = !isOpen;
+  }
+
+  if (navToggleBtn && mobileNavMenu) {
+    navToggleBtn.addEventListener("click", () => {
+      const nextState = mobileNavMenu.hidden;
+      setMobileMenuOpen(nextState);
+    });
+
+    mobileNavMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setMobileMenuOpen(false));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!mobileNavMenu.hidden && navbar && !navbar.contains(e.target)) {
+        setMobileMenuOpen(false);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900 && !mobileNavMenu.hidden) {
+        setMobileMenuOpen(false);
+      }
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && mobileNavMenu && !mobileNavMenu.hidden && !modal.classList.contains("open")) {
+      setMobileMenuOpen(false);
+      return;
+    }
     if (!modal.classList.contains("open")) return;
     if (e.key === "Escape") closeModal();
     if (e.key === "ArrowLeft") {
@@ -408,19 +494,25 @@
   });
 
   function printResume() {
+    setMobileMenuOpen(false);
     document.body.classList.remove("print-portfolio");
     window.print();
   }
 
   function printPortfolio() {
+    setMobileMenuOpen(false);
     document.body.classList.add("print-portfolio");
+    const cleanup = () => document.body.classList.remove("print-portfolio");
+    window.addEventListener("afterprint", cleanup, { once: true });
     window.print();
-    setTimeout(() => document.body.classList.remove("print-portfolio"), 500);
+    setTimeout(cleanup, 1500);
   }
 
   document.getElementById("printPortfolioBtn").addEventListener("click", printPortfolio);
   document.getElementById("printResumeBtn").addEventListener("click", printResume);
   document.getElementById("printResumeBottom").addEventListener("click", printResume);
+  if (mobilePrintPortfolioBtn) mobilePrintPortfolioBtn.addEventListener("click", printPortfolio);
+  if (mobilePrintResumeBtn) mobilePrintResumeBtn.addEventListener("click", printResume);
 
   renderProjects();
   renderExperienceAndSkills();
