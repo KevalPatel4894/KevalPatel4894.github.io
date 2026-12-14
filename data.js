@@ -84,6 +84,33 @@ const PROFILE = {
 
 const PROJECTS = [
   {
+    id: "saymymeds",
+    name: "Say My Meds™ App",
+    domain: "Healthcare & Medication",
+    categories: ["flutter", "healthcare", "ai"],
+    platformBadge: "Flutter · Play & App Store",
+    icon: "assets/apps/saymymeds/icon.png",
+    screenshots: [
+      "assets/apps/saymymeds/screen-1.png",
+      "assets/apps/saymymeds/screen-2.png",
+      "assets/apps/saymymeds/screen-3.png",
+      "assets/apps/saymymeds/screen-4.png",
+      "assets/apps/saymymeds/screen-5.png",
+      "assets/apps/saymymeds/screen-6.png"
+    ],
+    summary: "Medication reminder, organization, and accessibility mobile application for daily dose tracking, label scanning, refill alerts, and Care Circle sharing.",
+    tech: ["Flutter", "Firebase", "REST APIs", "OCR / Label Scan", "Voice Commands"],
+    bullets: [
+      "Built the cross-platform medication reminder and health organization app for Android and iOS.",
+      "Implemented camera label scanning, daily dose tracking, refill reminders, and printable medication cards.",
+      "Added voice command navigation, read-aloud accessibility, and Care Circle caregiver sharing."
+    ],
+    links: {
+      googlePlay: "https://play.google.com/store/apps/details?id=com.app.saymymeds&hl=en&gl=us",
+      appStore: "https://apps.apple.com/us/app/say-my-meds/id6825657799"
+    }
+  },
+  {
     id: "stretch-zone",
     name: "Stretch Zone App",
     domain: "Wellness & Healthcare",
